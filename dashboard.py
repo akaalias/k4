@@ -157,6 +157,7 @@ figure.chart{margin:16px 0 0}figure.chart svg{width:100%;height:auto;display:blo
 figure.chart svg text{paint-order:stroke;stroke:var(--paper);stroke-width:2.8px;stroke-linejoin:round;font-family:var(--serif)}
 .tip{position:fixed;pointer-events:none;background:var(--paper);border:1px solid var(--rule);padding:6px 9px;font-size:12.5px;line-height:1.45;display:none;max-width:320px;z-index:9}
 .foot{position:fixed;left:0;right:0;bottom:0;padding:7px 18px;text-align:center;font:12.5px var(--serif);color:var(--muted);background:var(--paper);border-top:1px solid var(--rule-soft)}
+@media(max-width:640px){.foot{text-align:left;padding-right:96px}.foot .when{display:none}}
 .foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;animation:p 1.8s ease-out infinite}
 @keyframes p{0%{box-shadow:0 0 0 0 rgba(140,47,31,.45)}70%{box-shadow:0 0 0 7px rgba(140,47,31,0)}100%{box-shadow:0 0 0 0 rgba(140,47,31,0)}}
 @media(max-width:640px){.wrap{padding:10px 14px 60px}h1.home{font-size:28px}.stat-hero>b{font-size:40px}.rsec-t{font-size:21px}}
@@ -756,6 +757,11 @@ GH_RIBBON = ('<style>#gh-ribbon{position:fixed;right:-56px;bottom:36px;z-index:8
              f'<a id="gh-ribbon" href="{REPO}" target="_blank" rel="noopener">view on GitHub</a>')
 
 
+# every public page names the series it belongs to and links its hub, so readers and search engines
+# reach the other loops from here
+SERIES = 'One of <a href="https://alexisrondeau.me/autoresearch/">Alexis Rondeau\'s autoresearch loops</a>.'
+
+
 def ways_that_dont_work():
     """Experiments graded ruled-out (no setting gives the known letters) or chance (no better than
     the scrambled copies); tools/publish.py counts the same for the repository's description."""
@@ -836,7 +842,7 @@ def page(title, body, active="", refresh=True):
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>{esc(title)}</title>{meta}{social_tags() if EXPORT else ""}
 <meta name="viewport" content="width=device-width,initial-scale=1"><style>{CSS}</style></head><body>
 <nav class="topnav"><span class="brand">Kryptos K4</span>{nav}</nav><script>(function(){{var n=document.querySelector(".topnav"),r=document.documentElement;function f(){{r.style.setProperty("--nav-h",n.offsetHeight+"px")}}f();if(window.ResizeObserver)new ResizeObserver(f).observe(n);else addEventListener("resize",f)}})();</script><div class="wrap">{body}</div>
-<div class="foot"><span class="dot"></span>{f"Rendered from the record on {EXPORT['date']}; updated after every experiment." if EXPORT else "Rendered from the record. Reloads when a new experiment lands."}</div>{JS}{GL_JS}{GH_RIBBON if EXPORT else ""}</body></html>"""
+<div class="foot"><span class="dot"></span>{f"<span class='when'>Rendered from the record on {EXPORT['date']}; updated after every experiment. </span>{SERIES}" if EXPORT else "Rendered from the record. Reloads when a new experiment lands."}</div>{JS}{GL_JS}{GH_RIBBON if EXPORT else ""}</body></html>"""
 
 
 def crib_strip():
@@ -3248,7 +3254,9 @@ def export(out, base=""):
             raise SystemExit(f"no page at {p}")
         f = out / p.strip("/") / "index.html"
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(rebase(html))
+        # each page names its own address, so /x and /x/ count as one page
+        canonical = f'<link rel="canonical" href="{SITE}/{p.strip("/") + "/" if p.strip("/") else ""}">'
+        f.write_text(rebase(html).replace('<meta name="viewport"', canonical + '<meta name="viewport"', 1))
     (out / "assets").mkdir(exist_ok=True)
     for a in (ROOT / "assets").iterdir():
         if a != MODEL and a.suffix == ".js":
